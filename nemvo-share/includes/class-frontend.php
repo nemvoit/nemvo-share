@@ -461,8 +461,8 @@ class Frontend {
 	 */
 	private static function download( $share, $file_id, $preview, $method ) {
 		$file = Shares::file( $share->id, $file_id );
-		$key  = ( $file && '' !== $file->stored ) ? Storage::open_key( $file->key_enc ) : null;
-		$path = $file ? Storage::path( $file->stored ) : '';
+		$key  = ( $file && '' !== $file->stored_name ) ? Storage::open_key( $file->key_enc ) : null;
+		$path = $file ? Storage::path( $file->stored_name ) : '';
 		if ( ! $file || ! $key || ! is_file( $path ) ) {
 			self::$view          = self::open_view( $share, $preview );
 			self::$view['error'] = __( 'This file is no longer available.', 'nemvo-share' );
@@ -611,7 +611,7 @@ class Frontend {
 				'name'      => $file->name,
 				'size'      => (int) $file->size,
 				'url'       => self::download_url( $token, $file->id, $preview ),
-				'available' => '' !== $file->stored,
+				'available' => '' !== $file->stored_name,
 			);
 		}
 		$view['note']  = null === $note ? '' : $note;

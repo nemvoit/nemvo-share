@@ -88,7 +88,7 @@ The listing at `https://wordpress.org/plugins/nemvo-share/` updates within a few
 2. If the database schema changed, raise `Install::DB_VERSION` (`dbDelta` adds new columns and keys on the next page load).
 3. If strings changed, regenerate `languages/nemvo-share.pot`:
    `docker compose -f .devcontainer/docker-compose.yml exec -T wordpress wp i18n make-pot /var/www/html/wp-content/plugins/nemvo-share /var/www/html/wp-content/plugins/nemvo-share/languages/nemvo-share.pot --domain=nemvo-share`
-4. Run the tests (README → Tests): `cd tests/e2e && npm test`, `phpcs --standard=phpcs.xml.dist`, `./build.sh` and `./smoke-test.sh dist/nemvo-share-<version>.zip`.
+4. Run the tests (README → Tests): `cd tests/e2e && npm test`, `phpcs --standard=phpcs.xml.dist`, `./build.sh` and `./smoke-test.sh dist/nemvo-share-<version>.zip`, also with `SMOKE_DB=mysql`; after a schema change `tests/upgrade-test.sh` from the previous zip on both databases.
 5. Commit, tag and push:
 
    ```sh

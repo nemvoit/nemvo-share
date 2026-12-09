@@ -200,7 +200,7 @@ class Shares {
 	public static function delete( $id ) {
 		global $wpdb;
 		foreach ( self::files( $id ) as $file ) {
-			Storage::delete( $file->stored );
+			Storage::delete( $file->stored_name );
 		}
 		$wpdb->delete( Install::table( 'files' ), array( 'share_id' => $id ) );
 		$wpdb->delete( Install::table( 'log' ), array( 'share_id' => $id ) );
@@ -269,10 +269,10 @@ class Shares {
 	/**
 	 * Whether a file may be added to a share.
 	 *
-	 * Any file type is allowed by default: files are encrypted on disk under random names
-	 * without an extension, never executed or shown inline, and only sent as downloads
-	 * (application/octet-stream with nosniff and a sandboxing Content-Security-Policy).
-	 * Sites that want to restrict types can use the nemvo_share_allow_file filter.
+	 * Only the file types WordPress lets the current user upload to the Media Library
+	 * (get_allowed_mime_types(), which sites widen or narrow with the upload_mimes filter),
+	 * and never a type a browser or the server would run as code (see allowed_types()).
+	 * The nemvo_share_allow_file filter can refuse more files, but can not allow a refused one.
 	 *
 	 * @param string $name File name.
 	 * @param int    $size Size in bytes.
@@ -280,9 +280,13 @@ class Shares {
 	 * @return true|\WP_Error
 	 */
 	public static function allow_file( $name, $size, $type ) {
+		$check = wp_check_filetype( (string) $name, self::allowed_types() );
+		if ( ! $check['ext'] ) {
+			return new \WP_Error( 'nemvo_share_file_type', __( 'This type of file can not be shared on this site.', 'nemvo-share' ), array( 'status' => 415 ) );
+		}
 		/**
 		 * Filters whether a file may be added to a share (editor uploads, uploads without
-		 * JavaScript and WP-CLI).
+		 * JavaScript and WP-CLI). Only called for allowed file types.
 		 *
 		 * @param true|\WP_Error|false $allowed True to allow; false or a WP_Error to refuse.
 		 * @param string               $name    File name.
@@ -304,6 +308,39 @@ class Shares {
 	}
 
 	/**
+	 * File types that may be shared: WordPress's allowed upload types for the current user,
+	 * without HTML, JavaScript, SVG and PHP even where a filter or the user's rights add them.
+	 *
+	 * @return array Extensions (regex alternatives such as "jpg|jpeg|jpe") => MIME type.
+	 */
+	public static function allowed_types() {
+		$types = array();
+		foreach ( get_allowed_mime_types() as $exts => $mime ) {
+			$keep = array();
+			foreach ( explode( '|', (string) $exts ) as $ext ) {
+				if ( '' !== $ext && ! preg_match( '/^(x?html?|xht|js|mjs|svgz?|php\d?|phtml|phps|phar|shtml?)$/i', $ext ) ) {
+					$keep[] = $ext;
+				}
+			}
+			if ( $keep ) {
+				$types[ implode( '|', $keep ) ] = $mime;
+			}
+		}
+		return $types;
+	}
+
+	/**
+	 * File extensions that may be shared, for the editor's hint.
+	 *
+	 * @return string[]
+	 */
+	public static function allowed_extensions() {
+		$exts = explode( '|', implode( '|', array_keys( self::allowed_types() ) ) );
+		sort( $exts );
+		return array_values( array_unique( $exts ) );
+	}
+
+	/**
 	 * Inserts a file row.
 	 *
 	 * @param int   $share_id Share ID.
@@ -315,13 +352,13 @@ class Shares {
 		$ok = $wpdb->insert(
 			Install::table( 'files' ),
 			array(
-				'share_id'   => $share_id,
-				'name'       => self::clean_name( $file['name'] ),
-				'size'       => (int) $file['size'],
-				'mime'       => substr( sanitize_mime_type( (string) $file['mime'] ), 0, 150 ),
-				'stored'     => $file['stored'],
-				'key_enc'    => $file['key_enc'],
-				'created_at' => Plugin::now(),
+				'share_id'    => $share_id,
+				'name'        => self::clean_name( $file['name'] ),
+				'size'        => (int) $file['size'],
+				'mime'        => substr( sanitize_mime_type( (string) $file['mime'] ), 0, 150 ),
+				'stored_name' => $file['stored'],
+				'key_enc'     => $file['key_enc'],
+				'created_at'  => Plugin::now(),
 			)
 		);
 		if ( ! $ok ) {
@@ -344,7 +381,7 @@ class Shares {
 		if ( ! $file ) {
 			return;
 		}
-		Storage::delete( $file->stored );
+		Storage::delete( $file->stored_name );
 		$wpdb->delete( Install::table( 'files' ), array( 'id' => $file->id ) );
 		self::log( $share_id, 'file_removed', $file->name );
 	}
@@ -500,9 +537,9 @@ class Shares {
 	public static function purge( $id ) {
 		global $wpdb;
 		foreach ( self::files( $id ) as $file ) {
-			Storage::delete( $file->stored );
+			Storage::delete( $file->stored_name );
 		}
-		$wpdb->query( $wpdb->prepare( "UPDATE %i SET stored = '', key_enc = '' WHERE share_id = %d", Install::table( 'files' ), $id ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET stored_name = '', key_enc = '' WHERE share_id = %d", Install::table( 'files' ), $id ) );
 		$wpdb->update(
 			Install::table( 'shares' ),
 			array(
@@ -584,7 +621,7 @@ class Shares {
 			// Only downloads since this opening count, so a reopened share starts over.
 			$left = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					"SELECT COUNT(*) FROM %i WHERE share_id = %d AND stored <> '' AND ( last_download IS NULL OR last_download < %s )",
+					"SELECT COUNT(*) FROM %i WHERE share_id = %d AND stored_name <> '' AND ( last_download IS NULL OR last_download < %s )",
 					Install::table( 'files' ),
 					$share->id,
 					$share->opened_at
@@ -787,7 +824,7 @@ class Shares {
 		}
 		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $placeholders is a list of %d.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT share_id, COUNT(*) AS n, SUM(size) AS bytes, SUM(stored = '') AS removed FROM %i WHERE share_id IN ({$placeholders}) GROUP BY share_id", array_merge( array( Install::table( 'files' ) ), $ids ) ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT share_id, COUNT(*) AS n, SUM(size) AS bytes, SUM(stored_name = '') AS removed FROM %i WHERE share_id IN ({$placeholders}) GROUP BY share_id", array_merge( array( Install::table( 'files' ) ), $ids ) ) );
 		$out  = array();
 		foreach ( $rows as $row ) {
 			$out[ (int) $row->share_id ] = array(

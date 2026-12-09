@@ -2,9 +2,9 @@
 Contributors: fpoller
 Tags: file sharing, secure share, password, burn after reading, private files
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -43,7 +43,8 @@ Nemvo Share lets you send notes and files from wp-admin through a secret link su
 
 = Secure by design =
 
-* Files are encrypted on disk with XChaCha20-Poly1305, with a key per file, stored under random names in a folder the web server refuses to serve (Apache and IIS rules are added for you; Site Health checks it and shows the nginx rule when needed). Even a file fetched past the web server is unreadable.
+* Files are encrypted on disk with XChaCha20-Poly1305, with a key per file, under random names in a folder inside your uploads folder. The plugin adds rules that make Apache and IIS refuse direct requests to that folder. nginx ignores those rules and needs one line in its configuration (see the FAQ); Settings and Site Health test the folder and show the line when it is missing. A file fetched directly is unreadable without its key.
+* Only the file types the Media Library accepts can be shared, never HTML, JavaScript, SVG or PHP.
 * Notes, links and passwords are encrypted in the database. Add `NEMVO_SHARE_KEY` to wp-config.php and shares created from then on can't be decrypted from a copy of the database alone.
 * Secret links have 143 bits of randomness and are looked up by hash.
 * Share pages are never cached, never indexed by search engines and never leak their address through the Referer header.
@@ -72,7 +73,7 @@ Pretty permalinks give links like `/share/…`. With plain permalinks, links sti
 
 = Can people get to the files without the link? =
 
-No. Files are only handed out by the share page after its checks (password, expiry, burn after reading). They are stored encrypted under random names, in a folder with rules that refuse direct web requests. Settings and Site Health show whether your web server honours those rules.
+The share page hands files out only after its checks (password, expiry, burn after reading). Whether the web server itself refuses direct requests for the stored files depends on the server: Apache and IIS do, with the rules the plugin adds; nginx needs the deny rule below. Either way a stored file has a random name and is encrypted with its own key, so a file fetched directly is unreadable. Settings and Site Health test your server with a real request.
 
 = My server runs nginx. What do I need to do? =
 
@@ -80,15 +81,15 @@ Add a deny rule for the storage folder to your nginx site configuration (inside 
 
 `location ~* /uploads/nemvo-share-[a-z0-9]+/ { deny all; }`
 
-Why: the plugin keeps files in `wp-content/uploads/nemvo-share-<random>/` and puts `.htaccess` and `web.config` files there that make Apache and IIS refuse direct requests. nginx ignores those files, so without the rule anyone who knew or guessed a stored file's address could fetch it straight from the web server, around the share page's checks (password, expiry, burn after reading).
+Why: the plugin keeps files in the uploads folder, in `nemvo-share-<random>/` (usually `wp-content/uploads/nemvo-share-<random>/`), and puts `.htaccess` and `web.config` files there that make Apache and IIS refuse direct requests. nginx ignores those files, so without the rule anyone who knew or guessed a stored file's address could fetch it straight from the web server, around the share page's checks (password, expiry, burn after reading).
 
 The files stay encrypted regardless: they have random names without extensions, and each is encrypted with its own key that only the share page uses. A file fetched directly is unreadable, so the rule is a second line of defence, not the only one. **Shares › Settings** and **Tools › Site Health** test the folder with a real request and show the rule when it is missing.
 
-You can also keep the files outside the website altogether by defining `NEMVO_SHARE_STORAGE` in wp-config.php with the path of a writable folder.
+= Which types of file can be shared? =
 
-= Why can any type of file be shared? =
+The types WordPress accepts in the Media Library for your account (documents, images, audio, video, archives such as ZIP), but never HTML, JavaScript, SVG or PHP, even where your account could upload them to the Media Library. WordPress's `upload_mimes` filter changes the list, as it does for the Media Library. To refuse more files, return `false` or a `WP_Error` from the `nemvo_share_allow_file` filter (it receives the file name, size and MIME type).
 
-Shares are for sending files to people, so the plugin doesn't limit types the way the Media Library does. A shared file is never executed or shown by the site: it is encrypted on disk under a random name without an extension, and only ever sent as a download (`application/octet-stream`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, `Content-Disposition: attachment`). Only users who can manage shares can upload. To refuse some files anyway, return `false` or a `WP_Error` from the `nemvo_share_allow_file` filter (it receives the file name, size and MIME type).
+A shared file is never executed or shown by the site: it is encrypted on disk under a random name without an extension, and only ever sent as a download (`application/octet-stream`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, `Content-Disposition: attachment`).
 
 = What does NEMVO_SHARE_KEY do? =
 
@@ -148,6 +149,13 @@ The only outgoing request goes to the site itself: the storage check (in Setting
 
 == Changelog ==
 
+= 1.0.3 =
+* Fixed: on MySQL the plugin's files table could not be created (a column had a reserved name), so files could not be shared. The column is renamed; existing installations are updated automatically. If the tables can not be created, the plugin now says why on its screens, on the Plugins screen and in Site Health, instead of failing silently.
+* Shared files are limited to the file types the Media Library accepts, never HTML, JavaScript, SVG or PHP.
+* Shared files are always kept in the uploads folder. The `NEMVO_SHARE_STORAGE` constant is no longer used; Settings and Site Health explain how to move files from a folder it named.
+* The Shares menu now sits below WordPress's own menu items.
+* The readme describes more precisely when the web server itself refuses direct requests for stored files.
+
 = 1.0.2 =
 * Fixed: share titles are limited to 200 characters everywhere, also when a share is saved without the editor (for example with WP-CLI). A longer title used to make the save fail.
 * Fixed: an expiry date that doesn't exist (such as 31 February) is refused with a clear message instead of being moved to another day.
@@ -170,6 +178,9 @@ The only outgoing request goes to the site itself: the storage check (in Setting
 * First release: notes and files through secret links, with optional passwords, expiry, burn after reading and automatic deletion, encrypted storage, chunked uploads with progress, a theme-friendly share page, activity log, Site Health checks and WP-CLI commands.
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Fixes sharing files on MySQL, limits shared files to the Media Library's file types, and no longer uses NEMVO_SHARE_STORAGE (Site Health says how to move files kept there).
 
 = 1.0.2 =
 Stricter checks of share titles and expiry dates.

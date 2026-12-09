@@ -29,15 +29,19 @@ class Health {
 	 * @return array
 	 */
 	public static function tests( $tests ) {
-		$tests['direct']['nemvo_share_storage'] = array(
+		$tests['direct']['nemvo_share_database'] = array(
+			'label' => __( 'The share tables are in the database', 'nemvo-share' ),
+			'test'  => array( __CLASS__, 'test_database' ),
+		);
+		$tests['direct']['nemvo_share_storage']  = array(
 			'label' => __( 'Shared files are protected', 'nemvo-share' ),
 			'test'  => array( __CLASS__, 'test_storage' ),
 		);
-		$tests['direct']['nemvo_share_page']    = array(
+		$tests['direct']['nemvo_share_page']     = array(
 			'label' => __( 'The share page works', 'nemvo-share' ),
 			'test'  => array( __CLASS__, 'test_page' ),
 		);
-		$tests['direct']['nemvo_share_key']     = array(
+		$tests['direct']['nemvo_share_key']      = array(
 			'label' => __( 'Share encryption key', 'nemvo-share' ),
 			'test'  => array( __CLASS__, 'test_key' ),
 		);
@@ -68,6 +72,53 @@ class Health {
 	}
 
 	/**
+	 * Could the plugin create its tables?
+	 *
+	 * @return array
+	 */
+	public static function test_database() {
+		if ( '' !== Install::error() ) {
+			return self::result(
+				'nemvo_share_database',
+				'critical',
+				__( 'Nemvo Share could not create its database tables', 'nemvo-share' ),
+				'<p>' . esc_html__( 'Shares can not be saved or opened until the tables exist. The plugin tries again every few minutes. The database said:', 'nemvo-share' ) . '</p><p><code>' . esc_html( Install::error() ) . '</code></p>'
+			);
+		}
+		return self::result(
+			'nemvo_share_database',
+			'good',
+			__( 'The share tables are in the database', 'nemvo-share' ),
+			'<p>' . esc_html__( 'Nemvo Share created its tables and can store shares.', 'nemvo-share' ) . '</p>'
+		);
+	}
+
+	/**
+	 * Is the storage folder still named by NEMVO_SHARE_STORAGE, which is no longer used?
+	 *
+	 * @return array|null A result while the constant is defined.
+	 */
+	private static function retired_storage() {
+		$old = Storage::retired_dir();
+		if ( '' === $old ) {
+			return null;
+		}
+		return self::result(
+			'nemvo_share_storage',
+			'critical',
+			__( 'NEMVO_SHARE_STORAGE is no longer used', 'nemvo-share' ),
+			'<p>' . esc_html(
+				sprintf(
+					/* translators: 1: old folder, 2: new folder. */
+					__( 'Since version 1.0.3 shared files are always kept in the uploads folder. Move the files from %1$s/files to %2$s/files, then remove NEMVO_SHARE_STORAGE from wp-config.php. Until then, files stored in the old folder can not be downloaded.', 'nemvo-share' ),
+					$old,
+					Storage::base_dir()
+				)
+			) . '</p>'
+		);
+	}
+
+	/**
 	 * Is the storage folder closed to direct web requests?
 	 *
 	 * Uses the probe result from the last day (Settings > Check again probes at once), so
@@ -76,8 +127,12 @@ class Health {
 	 * @return array
 	 */
 	public static function test_storage() {
+		$retired = self::retired_storage();
+		if ( $retired ) {
+			return $retired;
+		}
 		$probe = Storage::probe();
-		if ( 'protected' === $probe['status'] || 'outside' === $probe['status'] ) {
+		if ( 'protected' === $probe['status'] ) {
 			return self::result(
 				'nemvo_share_storage',
 				'good',

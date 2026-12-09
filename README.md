@@ -22,7 +22,8 @@ Share notes and files from WordPress through secret links, with optional passwor
 | | |
 |---|---|
 | Files on disk | Encrypted with XChaCha20-Poly1305 in 256 KiB blocks, a random key per file. Block number and file size are authenticated, so blocks can't be swapped, reordered or cut off. Independent blocks make resumable (Range) downloads possible. |
-| Storage folder | `wp-content/uploads/nemvo-share-<random>/` with Apache and IIS deny rules, random file names without extensions. Settings and Site Health test it with a real request and show the nginx rule if needed. `NEMVO_SHARE_STORAGE` moves it outside the web root. |
+| Storage folder | `wp-content/uploads/nemvo-share-<random>/` with Apache and IIS deny rules, random file names without extensions. Always inside the uploads folder (`wp_upload_dir()`). Settings and Site Health test it with a real request and show the nginx rule if needed. |
+| File types | The types WordPress allows the user in the Media Library (`get_allowed_mime_types()`, so `upload_mimes` applies), minus HTML, JavaScript, SVG and PHP whatever the user's rights. Checked for editor uploads, uploads without JavaScript and WP-CLI; refused files get 415. |
 | Database | Notes, links, passwords and file keys are encrypted. Links are found by their SHA-256 hash. Passwords are also hashed with `wp_hash_password()`. |
 | Encryption key | Random key in the options table, or `NEMVO_SHARE_KEY` in wp-config.php so shares created with it can't be decrypted from a database copy alone. Both keys are tried when decrypting, so adding the constant later keeps older shares readable (with the database key's weaker protection). |
 | Title | With a password, the share's title is part of what the password protects: until it is entered, the page heading, `<title>`, the download form (403) and everything else in the response show "Protected share". The "Email link" button leaves it out of the subject too. |
@@ -48,14 +49,14 @@ Everything is on the settings page: the share page, defaults for new shares, the
 | wp-config.php constant | Purpose |
 |---|---|
 | `NEMVO_SHARE_KEY` | Encryption key kept out of the database. Any long random string; the settings page generates one. |
-| `NEMVO_SHARE_STORAGE` | Absolute path of a writable folder for the files, for example outside the web root. Move existing files there yourself. |
+| `NEMVO_SHARE_STORAGE` | No longer used since 1.0.3 (files always stay in the uploads folder). While it is defined, Settings and Site Health say how to move the files it pointed at. |
 
 | Filter / action | Purpose |
 |---|---|
 | `nemvo_share_capability` | Capability needed to manage shares (default `manage_options`). |
 | `nemvo_share_password_attempts` | Wrong passwords before the 15-minute pause (default 5). |
 | `nemvo_share_client_ip` | Visitor IP for the rate limit, for sites behind a reverse proxy. |
-| `nemvo_share_allow_file` | Return `false` or a `WP_Error` to refuse a file (receives name, size, MIME type). All types are allowed by default: files are encrypted under random names and only sent as downloads. |
+| `nemvo_share_allow_file` | Return `false` or a `WP_Error` to refuse a file (receives name, size, MIME type). Only called for allowed file types; it can't allow a refused one. |
 | `nemvo_share_downloaded` (action) | A file was downloaded completely. Receives the share and file rows. |
 | `nemvo_share_ended` (action) | A share expired or was burned. Receives the share and `expired` or `burned`. |
 
@@ -67,9 +68,9 @@ Everything is on the settings page: the share page, defaults for new shares, the
 location ~* /uploads/nemvo-share-[a-z0-9]+/ { deny all; }
 ```
 
-Why: shared files live in `wp-content/uploads/nemvo-share-<random>/`. The plugin puts `.htaccess` (Apache) and `web.config` (IIS) files there that refuse direct requests, but nginx ignores them. Without the rule, anyone who knew or guessed a stored file's URL could fetch it from the web server directly, bypassing the share page's password, expiry and burn-after-reading checks.
+Why: shared files live in the uploads folder, in `nemvo-share-<random>/` (usually `wp-content/uploads/nemvo-share-<random>/`). The plugin puts `.htaccess` (Apache) and `web.config` (IIS) files there that refuse direct requests, but nginx ignores them. Without the rule, anyone who knew or guessed a stored file's URL could fetch it from the web server directly, bypassing the share page's password, expiry and burn-after-reading checks.
 
-The files stay encrypted regardless: each one has a random name without an extension and its own key, kept encrypted in the database and used only by the share page. A file fetched directly is unreadable, so the rule is the second line of defence, not the only one. **Shares › Settings** and **Tools › Site Health** test the folder with a real request and show the rule when it is missing. Alternatively, keep the files outside the web root with `NEMVO_SHARE_STORAGE`.
+The files stay encrypted regardless: each one has a random name without an extension and its own key, kept encrypted in the database and used only by the share page. A file fetched directly is unreadable, so the rule is the second line of defence, not the only one. **Shares › Settings** and **Tools › Site Health** test the folder with a real request and show the rule when it is missing.
 
 ## Privacy
 
@@ -150,13 +151,23 @@ docker compose -f .devcontainer/docker-compose.yml exec wordpress bash /workspac
 cd tests/e2e && npm install && npm test   # real Chrome: create a share with chunked uploads, unlock, download, burn
 node tests/e2e/assets.mjs                 # regenerate .wordpress-org/ screenshots and icons
 ./build.sh                                # dist/nemvo-share-<version>.zip
-./smoke-test.sh dist/nemvo-share-1.0.2.zip # clean WordPress, flows over HTTP, Plugin Check, PHP 7.4 lint, uninstall
+./smoke-test.sh dist/nemvo-share-1.0.3.zip # clean WordPress, flows over HTTP, Plugin Check, PHP 7.4 lint, uninstall
+SMOKE_DB=mysql ./smoke-test.sh dist/nemvo-share-1.0.3.zip   # the same on MySQL 8.4 instead of MariaDB 11.4
+tests/upgrade-test.sh dist/nemvo-share-1.0.2.zip dist/nemvo-share-1.0.3.zip mysql   # update from an older zip (mariadb or mysql)
 phpcs --standard=phpcs.xml.dist            # WordPress Coding Standards 3 + PHPCompatibilityWP, as in CI
 ```
 
 See [PUBLISHING.md](PUBLISHING.md) for releases and WordPress.org.
 
 ## Changelog
+
+### 1.0.3
+
+- The files table's column `stored` is now `stored_name`: `STORED` is a reserved word in MySQL 5.7+ (MariaDB accepts it), so on MySQL the table was never created. `Install::create_tables()` renames the column where it exists (`DB_VERSION` 2) and records the schema version only when every table and column is there; otherwise it keeps the database error in `nemvo_share_db_error` (admin notice on the plugin's screens and the Plugins screen, Site Health test `nemvo_share_database`) and retries after 5 minutes (`nemvo_share_db_retry` transient).
+- File types: `Shares::allow_file()` accepts only `Shares::allowed_types()` (see Security); the drop zone says so and the file picker's `accept` lists the extensions.
+- Storage stays in the uploads folder: `NEMVO_SHARE_STORAGE` is no longer read (Settings and Site Health explain how to move files from it), `Storage::base_url()` no longer looks at `ABSPATH`, and the probe's `outside` result is gone (the stored probe is reset on upgrade).
+- The Shares menu has no fixed position, so it sits below WordPress's own items.
+- Readme: the description and FAQ say precisely when the web server itself refuses direct requests. Tested up to 7.2.
 
 ### 1.0.2
 

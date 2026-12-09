@@ -150,19 +150,19 @@ class Editor {
 							<?php if ( $files ) : ?>
 								<ul class="nvs-filelist nvs-filelist--existing">
 									<?php foreach ( $files as $file ) : ?>
-										<li class="nvs-fileitem<?php echo '' === $file->stored ? ' is-removed' : ''; ?>">
+										<li class="nvs-fileitem<?php echo '' === $file->stored_name ? ' is-removed' : ''; ?>">
 											<span class="dashicons dashicons-media-default" aria-hidden="true"></span>
 											<span class="nvs-fileitem-name"><?php echo esc_html( $file->name ); ?></span>
 											<span class="nvs-fileitem-meta">
 												<?php echo esc_html( Plugin::size( $file->size ) ); ?>
-												<?php if ( '' === $file->stored ) : ?>
+												<?php if ( '' === $file->stored_name ) : ?>
 													· <?php esc_html_e( 'deleted from the server', 'nemvo-share' ); ?>
 												<?php else : ?>
 													<?php /* translators: %s: number of downloads. */ ?>
 													· <?php echo esc_html( sprintf( _n( '%s download', '%s downloads', (int) $file->downloads, 'nemvo-share' ), number_format_i18n( (int) $file->downloads ) ) ); ?>
 												<?php endif; ?>
 											</span>
-											<?php if ( '' !== $file->stored && $editable ) : ?>
+											<?php if ( '' !== $file->stored_name && $editable ) : ?>
 												<label class="nvs-remove-toggle">
 													<input type="checkbox" name="remove_files[]" value="<?php echo (int) $file->id; ?>">
 													<span><?php esc_html_e( 'Remove', 'nemvo-share' ); ?></span>
@@ -180,7 +180,7 @@ class Editor {
 										<?php esc_html_e( 'Drop files here or', 'nemvo-share' ); ?>
 										<label class="nvs-dropzone-button button" for="nvs-file-input"><?php esc_html_e( 'Choose files', 'nemvo-share' ); ?></label>
 									</p>
-									<input type="file" id="nvs-file-input" name="nemvo_share_files[]" multiple class="nvs-file-input">
+									<input type="file" id="nvs-file-input" name="nemvo_share_files[]" multiple class="nvs-file-input" accept="<?php echo esc_attr( '.' . implode( ',.', Shares::allowed_extensions() ) ); ?>">
 									<p class="nvs-limits" id="nvs-limits">
 										<?php
 										$limits = array();
@@ -194,7 +194,7 @@ class Editor {
 											/* translators: %s: size such as "40 GB". */
 											$limits[] = sprintf( __( '%s free on the server', 'nemvo-share' ), Plugin::size( $free ) );
 										}
-										$limits[] = __( 'any file type', 'nemvo-share' );
+										$limits[] = __( 'the file types the Media Library accepts', 'nemvo-share' );
 										echo esc_html( implode( ' · ', $limits ) );
 										?>
 									</p>

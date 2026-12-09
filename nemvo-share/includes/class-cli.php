@@ -74,6 +74,11 @@ class CLI {
 			if ( ! is_readable( $path ) ) {
 				\WP_CLI::error( sprintf( 'Cannot read %s.', $path ) );
 			}
+			$mime    = wp_check_filetype( $path );
+			$allowed = Shares::allow_file( wp_basename( $path ), (int) filesize( $path ), (string) $mime['type'] );
+			if ( is_wp_error( $allowed ) ) {
+				\WP_CLI::error( sprintf( '%s: %s', $path, $allowed->get_error_message() ) );
+			}
 		}
 
 		$password = isset( $assoc_args['password'] ) ? (string) $assoc_args['password'] : '';

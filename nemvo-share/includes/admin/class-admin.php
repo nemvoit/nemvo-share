@@ -9,6 +9,7 @@ namespace NemvoShare\Admin;
 
 use NemvoShare\Crypto;
 use NemvoShare\Frontend;
+use NemvoShare\Install;
 use NemvoShare\Plugin;
 use NemvoShare\Settings;
 use NemvoShare\Shares;
@@ -63,8 +64,7 @@ class Admin {
 			$cap,
 			self::SLUG,
 			array( __CLASS__, 'page_list' ),
-			'dashicons-lock',
-			11
+			'dashicons-lock'
 		);
 		self::$hooks[] = add_submenu_page( self::SLUG, __( 'All Shares', 'nemvo-share' ), __( 'All Shares', 'nemvo-share' ), $cap, self::SLUG, array( __CLASS__, 'page_list' ) );
 		self::$hooks[] = add_submenu_page( self::SLUG, __( 'Add Share', 'nemvo-share' ), __( 'Add New Share', 'nemvo-share' ), $cap, self::SLUG_NEW, array( Editor::class, 'render' ) );
@@ -207,7 +207,7 @@ class Admin {
 			array(
 				'id'      => 'nemvo-share-security',
 				'title'   => __( 'Security', 'nemvo-share' ),
-				'content' => '<p>' . esc_html__( 'Files are encrypted on disk with a key per file, stored under random names in a folder the web server refuses to serve, and only handed out through the share page. Notes, links and passwords are encrypted in the database. Wrong passwords are limited to 5 per 15 minutes per visitor.', 'nemvo-share' ) . '</p>',
+				'content' => '<p>' . esc_html__( 'Files are encrypted on disk with a key per file, stored under random names in a folder that Apache and IIS refuse to serve (nginx needs a deny rule, see Settings), and only handed out through the share page. Notes, links and passwords are encrypted in the database. Wrong passwords are limited to 5 per 15 minutes per visitor.', 'nemvo-share' ) . '</p>',
 			)
 		);
 		$screen->set_help_sidebar( '<p><strong>' . esc_html__( 'More', 'nemvo-share' ) . '</strong></p><p><a href="https://github.com/nemvoit/nemvo-share">' . esc_html__( 'Documentation on GitHub', 'nemvo-share' ) . '</a></p>' );
@@ -255,11 +255,22 @@ class Admin {
 	}
 
 	/**
-	 * Notices: the result of an action, and a missing share page.
+	 * Notices: tables that could not be created (also on the Plugins screen), the result of
+	 * an action, and a missing share page.
 	 */
 	public static function notices() {
 		$screen = get_current_screen();
-		if ( ! $screen || ! self::ours( $screen->id ) ) {
+		if ( ! $screen ) {
+			return;
+		}
+		if ( '' !== Install::error() && ( 'plugins' === $screen->id || self::ours( $screen->id ) ) && Plugin::can_manage() ) {
+			printf(
+				'<div class="notice notice-error"><p>%1$s</p><p><code>%2$s</code></p></div>',
+				esc_html__( 'Nemvo Share could not create its database tables, so shares can not be saved or opened. It tries again every few minutes. The database said:', 'nemvo-share' ),
+				esc_html( Install::error() )
+			);
+		}
+		if ( ! self::ours( $screen->id ) ) {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.

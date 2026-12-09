@@ -2,47 +2,47 @@
 # This file is distributed under the MIT.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nemvo Share 1.0.2\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nemvo-share\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T10:29:59+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-09T12:19:30+00:00\n"
+"Project-Id-Version: Nemvo Share 1.0.3\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/p\n"
 "X-Domain: nemvo-share\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: nemvo-share.php
-#: includes/class-health.php:159
+#: nemvo-share.php:3
+#: includes/class-health.php:214
 #: includes/class-privacy.php:35
 msgid "Nemvo Share"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: nemvo-share.php
+#: nemvo-share.php:4
 msgid "https://github.com/nemvoit/nemvo-share"
 msgstr ""
 
 #. Description of the plugin
-#: nemvo-share.php
+#: nemvo-share.php:5
 msgid "Share notes and files through secret links, with optional passwords, expiry and burn after reading. Files are encrypted on disk and never reachable directly."
 msgstr ""
 
 #. Author of the plugin
-#: nemvo-share.php
+#: nemvo-share.php:9
 msgid "Nemvo"
 msgstr ""
 
 #. Author URI of the plugin
-#: nemvo-share.php
+#: nemvo-share.php:10
 msgid "https://nemvo.eu"
 msgstr ""
 
-#: includes/admin/class-admin.php:61
 #: includes/admin/class-admin.php:62
+#: includes/admin/class-admin.php:63
 #: includes/admin/class-list-table.php:54
 msgid "Shares"
 msgstr ""
@@ -101,12 +101,12 @@ msgid "Use Preview to look at a share yourself without opening it."
 msgstr ""
 
 #: includes/admin/class-admin.php:209
-#: includes/class-health.php:61
+#: includes/class-health.php:65
 msgid "Security"
 msgstr ""
 
 #: includes/admin/class-admin.php:210
-msgid "Files are encrypted on disk with a key per file, stored under random names in a folder the web server refuses to serve, and only handed out through the share page. Notes, links and passwords are encrypted in the database. Wrong passwords are limited to 5 per 15 minutes per visitor."
+msgid "Files are encrypted on disk with a key per file, stored under random names in a folder that Apache and IIS refuse to serve (nginx needs a deny rule, see Settings), and only handed out through the share page. Notes, links and passwords are encrypted in the database. Wrong passwords are limited to 5 per 15 minutes per visitor."
 msgstr ""
 
 #: includes/admin/class-admin.php:213
@@ -123,85 +123,89 @@ msgstr ""
 
 #: includes/admin/class-admin.php:240
 #: includes/admin/class-settings-page.php:86
-#: includes/class-health.php:191
+#: includes/class-health.php:246
 msgid "Share page"
 msgstr ""
 
-#: includes/admin/class-admin.php:270
+#: includes/admin/class-admin.php:269
+msgid "Nemvo Share could not create its database tables, so shares can not be saved or opened. It tries again every few minutes. The database said:"
+msgstr ""
+
+#: includes/admin/class-admin.php:281
 msgid "Share updated."
 msgstr ""
 
-#: includes/admin/class-admin.php:271
+#: includes/admin/class-admin.php:282
 msgid "Share deleted, with its files."
 msgstr ""
 
 #. translators: %d: number of shares.
-#: includes/admin/class-admin.php:273
+#: includes/admin/class-admin.php:284
 #, php-format
 msgid "%d share deleted."
 msgid_plural "%d shares deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-admin.php:274
+#: includes/admin/class-admin.php:285
 msgid "Share switched off. The link shows that the share is not available."
 msgstr ""
 
-#: includes/admin/class-admin.php:275
+#: includes/admin/class-admin.php:286
 msgid "Share switched on again."
 msgstr ""
 
-#: includes/admin/class-admin.php:276
+#: includes/admin/class-admin.php:287
 msgid "The share has a new link. The old link no longer works."
 msgstr ""
 
-#: includes/admin/class-admin.php:277
+#: includes/admin/class-admin.php:288
 #: assets/js/admin.js:638
 msgid "Add a note or at least one file."
 msgstr ""
 
-#: includes/admin/class-admin.php:278
+#: includes/admin/class-admin.php:289
 msgid "The expiry date must be in the future."
 msgstr ""
 
-#: includes/admin/class-admin.php:279
+#: includes/admin/class-admin.php:290
 msgid "Enter a valid expiry date and time."
 msgstr ""
 
-#: includes/admin/class-admin.php:280
+#: includes/admin/class-admin.php:291
 msgid "The share could not be saved."
 msgstr ""
 
-#: includes/admin/class-admin.php:281
+#: includes/admin/class-admin.php:292
 msgid "The share was saved, but some files could not be stored. Please add them again."
 msgstr ""
 
-#: includes/admin/class-admin.php:282
+#: includes/admin/class-admin.php:293
 msgid "The share page has been created."
 msgstr ""
 
-#: includes/admin/class-admin.php:283
+#: includes/admin/class-admin.php:294
 msgid "Storage protection checked again."
 msgstr ""
 
-#: includes/admin/class-admin.php:284
+#: includes/admin/class-admin.php:295
 msgid "That share does not exist any more."
 msgstr ""
 
-#: includes/admin/class-admin.php:285
+#: includes/admin/class-admin.php:296
 msgid "The contents of this share have been removed, so it can not be switched on again."
 msgstr ""
 
-#: includes/admin/class-admin.php:294
+#: includes/admin/class-admin.php:305
 msgid "Secret links open on the share page, which is missing, unpublished or in the trash. Links do not work until there is one."
 msgstr ""
 
-#: includes/admin/class-admin.php:296
+#: includes/admin/class-admin.php:307
 #: includes/admin/class-settings-page.php:116
 msgid "Create the share page"
 msgstr ""
 
-#: includes/admin/class-admin.php:306
+#: includes/admin/class-admin.php:317
 msgid "Sorry, you are not allowed to manage shares."
 msgstr ""
 
@@ -394,7 +398,7 @@ msgid "%s free on the server"
 msgstr ""
 
 #: includes/admin/class-editor.php:197
-msgid "any file type"
+msgid "the file types the Media Library accepts"
 msgstr ""
 
 #. translators: 1: chunk size, 2: PHP upload limit.
@@ -460,7 +464,6 @@ msgstr ""
 msgid "Keep: until %s"
 msgstr ""
 
-#. translators: %s: date and time.
 #: includes/admin/class-editor.php:264
 #, php-format
 msgid "Keep: ended %s"
@@ -885,78 +888,80 @@ msgid "Blocked: the web server refuses direct requests for shared files."
 msgstr ""
 
 #: includes/admin/class-settings-page.php:238
-msgid "Blocked: the storage folder is outside the website."
-msgstr ""
-
-#: includes/admin/class-settings-page.php:239
 msgid "Not blocked by the web server (probably nginx, which ignores .htaccess). Files stay unreadable because they are encrypted and have random names, but add a deny rule:"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:240
+#: includes/admin/class-settings-page.php:239
 msgid "Could not be checked: WordPress could not make a request to itself."
 msgstr ""
 
 #. translators: %s: relative time.
-#: includes/admin/class-settings-page.php:251
+#: includes/admin/class-settings-page.php:250
 #, php-format
 msgid "Checked %s."
 msgstr ""
 
-#: includes/admin/class-settings-page.php:253
+#: includes/admin/class-settings-page.php:252
 msgid "Check again"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:258
+#: includes/admin/class-settings-page.php:257
 msgid "Folder"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:261
-msgid "To keep files outside the website, define NEMVO_SHARE_STORAGE in wp-config.php with a writable folder (move existing files there yourself)."
+#: includes/admin/class-settings-page.php:260
+msgid "A folder with a random name inside the uploads folder."
 msgstr ""
 
-#: includes/admin/class-settings-page.php:265
+#. translators: 1: old folder, 2: new folder.
+#: includes/admin/class-settings-page.php:267
+#, php-format
+msgid "NEMVO_SHARE_STORAGE is no longer used. Move the files from %1$s/files to %2$s/files, then remove the constant from wp-config.php. Until then, files stored in the old folder can not be downloaded."
+msgstr ""
+
+#: includes/admin/class-settings-page.php:278
 msgid "Space"
 msgstr ""
 
 #. translators: %s: size.
-#: includes/admin/class-settings-page.php:269
+#: includes/admin/class-settings-page.php:282
 #, php-format
 msgid "%s used by shared files"
 msgstr ""
 
 #. translators: %s: size.
-#: includes/admin/class-settings-page.php:272
+#: includes/admin/class-settings-page.php:285
 #, php-format
 msgid "%s free"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:278
-#: includes/class-health.php:183
+#: includes/admin/class-settings-page.php:291
+#: includes/class-health.php:238
 msgid "Encryption key"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:281
+#: includes/admin/class-settings-page.php:294
 msgid "In wp-config.php (NEMVO_SHARE_KEY). Shares created since then can not be decrypted from a copy of the database alone."
 msgstr ""
 
-#: includes/admin/class-settings-page.php:283
+#: includes/admin/class-settings-page.php:296
 msgid "Stored in the database. For better protection, add this line to wp-config.php:"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:286
+#: includes/admin/class-settings-page.php:299
 #: templates/share.php:111
 msgid "Copy"
 msgstr ""
 
-#: includes/admin/class-settings-page.php:288
+#: includes/admin/class-settings-page.php:301
 msgid "New shares then use this key. Existing shares stay readable with the key in the database, so they keep that weaker protection until they are deleted. Keep a copy of the line: shares made with it can not be opened without it."
 msgstr ""
 
-#: includes/admin/class-settings-page.php:293
+#: includes/admin/class-settings-page.php:306
 msgid "Encryption: XChaCha20-Poly1305 with the PHP sodium extension."
 msgstr ""
 
-#: includes/admin/class-settings-page.php:294
+#: includes/admin/class-settings-page.php:307
 msgid "Encryption: XChaCha20-Poly1305 with sodium_compat. Large files encrypt faster with the PHP sodium extension."
 msgstr ""
 
@@ -1058,107 +1063,138 @@ msgid "Deleted from the server when the share ends"
 msgstr ""
 
 #: includes/class-health.php:33
-#: includes/class-health.php:84
-msgid "Shared files are protected"
+#: includes/class-health.php:91
+msgid "The share tables are in the database"
 msgstr ""
 
 #: includes/class-health.php:37
-#: includes/class-health.php:122
-msgid "The share page works"
+#: includes/class-health.php:139
+msgid "Shared files are protected"
 msgstr ""
 
 #: includes/class-health.php:41
+#: includes/class-health.php:177
+msgid "The share page works"
+msgstr ""
+
+#: includes/class-health.php:45
 msgid "Share encryption key"
 msgstr ""
 
-#: includes/class-health.php:65
+#: includes/class-health.php:69
 msgid "Share settings"
 msgstr ""
 
+#: includes/class-health.php:84
+msgid "Nemvo Share could not create its database tables"
+msgstr ""
+
 #: includes/class-health.php:85
-msgid "The web server refuses direct requests for shared files. They are only handed out through the share page, after its checks."
+msgid "Shares can not be saved or opened until the tables exist. The plugin tries again every few minutes. The database said:"
 msgstr ""
 
 #: includes/class-health.php:92
+msgid "Nemvo Share created its tables and can store shares."
+msgstr ""
+
+#: includes/class-health.php:109
+msgid "NEMVO_SHARE_STORAGE is no longer used"
+msgstr ""
+
+#. translators: 1: old folder, 2: new folder.
+#: includes/class-health.php:113
+#, php-format
+msgid "Since version 1.0.3 shared files are always kept in the uploads folder. Move the files from %1$s/files to %2$s/files, then remove NEMVO_SHARE_STORAGE from wp-config.php. Until then, files stored in the old folder can not be downloaded."
+msgstr ""
+
+#: includes/class-health.php:140
+msgid "The web server refuses direct requests for shared files. They are only handed out through the share page, after its checks."
+msgstr ""
+
+#: includes/class-health.php:147
 msgid "The web server would serve shared files directly"
 msgstr ""
 
-#: includes/class-health.php:93
+#: includes/class-health.php:148
 msgid "The storage folder does not refuse web requests, which usually means the server is nginx (it ignores .htaccess files). Files are encrypted and have random names, so they stay unreadable, but you should block the folder too."
 msgstr ""
 
-#: includes/class-health.php:100
+#: includes/class-health.php:155
 msgid "Could not check whether shared files are protected"
 msgstr ""
 
-#: includes/class-health.php:101
+#: includes/class-health.php:156
 msgid "WordPress could not make a test request to itself, or the storage folder is not writable. Check the storage section of the share settings."
 msgstr ""
 
-#: includes/class-health.php:115
+#: includes/class-health.php:170
 msgid "The share page is missing"
 msgstr ""
 
-#: includes/class-health.php:116
+#: includes/class-health.php:171
 msgid "Secret links open on a published page with the share block. That page is missing, unpublished or in the trash, so links do not work."
 msgstr ""
 
 #. translators: %s: URL.
-#: includes/class-health.php:124
+#: includes/class-health.php:179
 #, php-format
 msgid "Secret links open under %s."
 msgstr ""
 
-#: includes/class-health.php:138
+#: includes/class-health.php:193
 msgid "The share encryption key is in wp-config.php"
 msgstr ""
 
-#: includes/class-health.php:139
+#: includes/class-health.php:194
 msgid "Shares created since the key was added can not be read from a copy of the database alone."
 msgstr ""
 
-#: includes/class-health.php:145
+#: includes/class-health.php:200
 msgid "Keep the share encryption key in wp-config.php"
 msgstr ""
 
-#: includes/class-health.php:146
+#: includes/class-health.php:201
 msgid "Shared notes and files are encrypted with a key stored in the database. Defining NEMVO_SHARE_KEY in wp-config.php means a leaked database backup alone can not decrypt them. The settings page has a key ready to copy."
 msgstr ""
 
-#: includes/class-health.php:162
+#: includes/class-health.php:217
 msgid "Version"
 msgstr ""
 
-#: includes/class-health.php:166
+#: includes/class-health.php:221
 msgid "Storage folder"
 msgstr ""
 
-#: includes/class-health.php:171
+#: includes/class-health.php:226
 msgid "Space used by shared files"
 msgstr ""
 
-#: includes/class-health.php:175
+#: includes/class-health.php:230
 msgid "Free disk space"
 msgstr ""
 
-#: includes/class-health.php:176
+#: includes/class-health.php:231
 msgid "Unknown"
 msgstr ""
 
-#: includes/class-health.php:179
+#: includes/class-health.php:234
 msgid "Upload chunk size"
 msgstr ""
 
-#: includes/class-health.php:184
+#: includes/class-health.php:239
 msgid "Database"
 msgstr ""
 
-#: includes/class-health.php:187
+#: includes/class-health.php:242
 msgid "Encryption library"
 msgstr ""
 
-#: includes/class-health.php:192
+#: includes/class-health.php:247
 msgid "Missing"
+msgstr ""
+
+#: includes/class-install.php:179
+msgid "The database did not say why."
 msgstr ""
 
 #. translators: 1: date, 2: time.
@@ -1178,7 +1214,6 @@ msgstr ""
 msgid "in %s"
 msgstr ""
 
-#. translators: %s: a time span such as "3 days".
 #: includes/class-plugin.php:108
 #, php-format
 msgid "%s ago"
@@ -1220,36 +1255,37 @@ msgstr ""
 msgid "Pick a date…"
 msgstr ""
 
-#: includes/class-shares.php:303
+#: includes/class-shares.php:285
+#: includes/class-shares.php:307
 msgid "This type of file can not be shared on this site."
 msgstr ""
 
 #. translators: 1: site name, 2: share title.
-#: includes/class-shares.php:614
+#: includes/class-shares.php:651
 #, php-format
 msgid "[%1$s] \"%2$s\" was opened"
 msgstr ""
 
 #. translators: %s: share title.
-#: includes/class-shares.php:617
+#: includes/class-shares.php:654
 #, php-format
 msgid "Your share \"%s\" was just opened for the first time."
 msgstr ""
 
 #. translators: %s: date and time.
-#: includes/class-shares.php:620
+#: includes/class-shares.php:657
 #, php-format
 msgid "Opened: %s"
 msgstr ""
 
 #. translators: %s: URL.
-#: includes/class-shares.php:622
+#: includes/class-shares.php:659
 #, php-format
 msgid "Details: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code.
-#: includes/class-storage.php:407
+#: includes/class-storage.php:404
 #, php-format
 msgid "HTTP %d"
 msgstr ""

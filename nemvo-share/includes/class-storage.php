@@ -12,9 +12,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * File storage.
  *
- * Files are kept in a folder with an unguessable name inside wp-content/uploads (or the
- * folder named by the NEMVO_SHARE_STORAGE constant). The folder refuses web requests on
- * Apache and IIS, every file has a random name without an extension, and the contents
+ * Files are kept in a folder with an unguessable name inside the uploads folder
+ * (wp_upload_dir()). The folder refuses web requests on Apache and IIS (nginx needs a deny
+ * rule, which Settings and Site Health show), every file has a random name without an
+ * extension, and the contents
  * are encrypted in 256 KiB blocks with XChaCha20-Poly1305 and a key per file. A file
  * fetched past the web server's rules is therefore useless, and deleting the file's key
  * from the database makes the file unreadable even if a copy survives in a backup.
@@ -37,9 +38,6 @@ class Storage {
 	 * @return string
 	 */
 	public static function base_dir() {
-		if ( defined( 'NEMVO_SHARE_STORAGE' ) && '' !== (string) NEMVO_SHARE_STORAGE ) {
-			return untrailingslashit( (string) NEMVO_SHARE_STORAGE );
-		}
 		$suffix = get_option( self::SUFFIX_OPTION );
 		if ( ! $suffix ) {
 			$suffix = strtolower( Crypto::random_string( 16, 'abcdefghijklmnopqrstuvwxyz0123456789' ) );
@@ -47,6 +45,16 @@ class Storage {
 		}
 		$uploads = wp_upload_dir( null, false );
 		return untrailingslashit( $uploads['basedir'] ) . '/nemvo-share-' . $suffix;
+	}
+
+	/**
+	 * The folder named by NEMVO_SHARE_STORAGE, which versions before 1.0.3 used instead of the
+	 * uploads folder. It is no longer used; Settings and Site Health say so while it is defined.
+	 *
+	 * @return string Empty when the constant is not defined.
+	 */
+	public static function retired_dir() {
+		return defined( 'NEMVO_SHARE_STORAGE' ) ? untrailingslashit( (string) NEMVO_SHARE_STORAGE ) : '';
 	}
 
 	/**
@@ -344,29 +352,20 @@ class Storage {
 	 */
 
 	/**
-	 * URL of the storage folder, when it is inside the web root.
+	 * URL of the storage folder (it is always inside the uploads folder).
 	 *
-	 * @return string|null
+	 * @return string
 	 */
 	public static function base_url() {
-		$base    = wp_normalize_path( self::base_dir() );
 		$uploads = wp_upload_dir( null, false );
-		$updir   = wp_normalize_path( untrailingslashit( $uploads['basedir'] ) );
-		if ( 0 === strpos( $base, $updir . '/' ) ) {
-			return untrailingslashit( $uploads['baseurl'] ) . substr( $base, strlen( $updir ) );
-		}
-		$root = wp_normalize_path( untrailingslashit( ABSPATH ) );
-		if ( 0 === strpos( $base, $root . '/' ) ) {
-			return untrailingslashit( site_url() ) . substr( $base, strlen( $root ) );
-		}
-		return null;
+		return untrailingslashit( $uploads['baseurl'] ) . '/' . basename( self::base_dir() );
 	}
 
 	/**
 	 * Checks whether the web server hands out files from the storage folder directly.
 	 *
 	 * @param bool $force Check now instead of using the result from the last day.
-	 * @return array{status:string,checked:int,detail:string} status is protected, outside, exposed or unknown.
+	 * @return array{status:string,checked:int,detail:string} status is protected, exposed or unknown.
 	 */
 	public static function probe( $force = false ) {
 		$cached = get_option( self::PROBE_OPTION );
@@ -380,9 +379,7 @@ class Storage {
 			'detail'  => '',
 		);
 		$url    = self::base_url();
-		if ( null === $url ) {
-			$result['status'] = 'outside';
-		} elseif ( self::ensure() ) {
+		if ( self::ensure() ) {
 			$secret = Crypto::token();
 			$file   = self::files_dir() . '/probe.txt';
 			file_put_contents( $file, $secret );
@@ -421,7 +418,7 @@ class Storage {
 		if ( ! is_dir( $dir ) ) {
 			return;
 		}
-		$known = array_flip( $wpdb->get_col( $wpdb->prepare( "SELECT stored FROM %i WHERE stored <> ''", Install::table( 'files' ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$known = array_flip( $wpdb->get_col( $wpdb->prepare( "SELECT stored_name FROM %i WHERE stored_name <> ''", Install::table( 'files' ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		foreach ( (array) glob( $dir . '/*.bin' ) as $path ) {
 			if ( $path && ! isset( $known[ basename( $path ) ] ) && filemtime( $path ) < time() - DAY_IN_SECONDS ) {
 				wp_delete_file( $path );
@@ -437,7 +434,7 @@ class Storage {
 		if ( ! is_dir( $base ) ) {
 			return;
 		}
-		// Only what this plugin created, in case NEMVO_SHARE_STORAGE points at a shared folder.
+		// Only what this plugin created.
 		foreach ( array( 'files', 'tmp' ) as $sub ) {
 			foreach ( (array) glob( $base . '/' . $sub . '/*' ) as $path ) {
 				if ( $path && is_file( $path ) ) {
@@ -458,7 +455,7 @@ class Storage {
 				wp_delete_file( $base . '/' . $own );
 			}
 		}
-		if ( ! defined( 'NEMVO_SHARE_STORAGE' ) && ! glob( $base . '/*' ) ) {
+		if ( ! glob( $base . '/*' ) ) {
 			rmdir( $base ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 		}
 	}

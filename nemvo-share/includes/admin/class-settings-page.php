@@ -235,7 +235,6 @@ class Settings_Page {
 							<?php
 							$probe_labels = array(
 								'protected' => array( 'good', __( 'Blocked: the web server refuses direct requests for shared files.', 'nemvo-share' ) ),
-								'outside'   => array( 'good', __( 'Blocked: the storage folder is outside the website.', 'nemvo-share' ) ),
 								'exposed'   => array( 'warn', __( 'Not blocked by the web server (probably nginx, which ignores .htaccess). Files stay unreadable because they are encrypted and have random names, but add a deny rule:', 'nemvo-share' ) ),
 								'unknown'   => array( 'warn', __( 'Could not be checked: WordPress could not make a request to itself.', 'nemvo-share' ) ),
 							);
@@ -258,7 +257,21 @@ class Settings_Page {
 						<th scope="row"><?php esc_html_e( 'Folder', 'nemvo-share' ); ?></th>
 						<td>
 							<code><?php echo esc_html( Storage::base_dir() ); ?></code>
-							<p class="description"><?php esc_html_e( 'To keep files outside the website, define NEMVO_SHARE_STORAGE in wp-config.php with a writable folder (move existing files there yourself).', 'nemvo-share' ); ?></p>
+							<p class="description"><?php esc_html_e( 'A folder with a random name inside the uploads folder.', 'nemvo-share' ); ?></p>
+							<?php if ( '' !== Storage::retired_dir() ) : ?>
+								<p><span class="nvs-health nvs-health--warn">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: 1: old folder, 2: new folder. */
+										__( 'NEMVO_SHARE_STORAGE is no longer used. Move the files from %1$s/files to %2$s/files, then remove the constant from wp-config.php. Until then, files stored in the old folder can not be downloaded.', 'nemvo-share' ),
+										Storage::retired_dir(),
+										Storage::base_dir()
+									)
+								);
+								?>
+								</span></p>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<tr>

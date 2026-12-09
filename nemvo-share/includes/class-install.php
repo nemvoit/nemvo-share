@@ -14,8 +14,10 @@ defined( 'ABSPATH' ) || exit;
  */
 class Install {
 
-	const DB_VERSION        = 1;
+	const DB_VERSION        = 2;
 	const DB_VERSION_OPTION = 'nemvo_share_db_version';
+	const ERROR_OPTION      = 'nemvo_share_db_error';
+	const RETRY_TRANSIENT   = 'nemvo_share_db_retry';
 
 	/**
 	 * Activation: tables, encryption key, storage folder, share page, cron.
@@ -46,11 +48,23 @@ class Install {
 	 * Runs the schema update after a plugin update (activation hooks don't run then).
 	 */
 	public static function maybe_upgrade() {
-		if ( (int) get_option( self::DB_VERSION_OPTION ) !== self::DB_VERSION ) {
-			self::create_tables();
-			Crypto::ensure_key();
-			Storage::ensure();
+		if ( (int) get_option( self::DB_VERSION_OPTION ) === self::DB_VERSION || get_transient( self::RETRY_TRANSIENT ) ) {
+			return;
 		}
+		self::create_tables();
+		Crypto::ensure_key();
+		Storage::ensure();
+		// Check the storage folder again: 1.0.3 no longer knows the old "outside" result.
+		delete_option( Storage::PROBE_OPTION );
+	}
+
+	/**
+	 * Why the tables could not be created, if they could not.
+	 *
+	 * @return string Empty when the tables are fine.
+	 */
+	public static function error() {
+		return (string) get_option( self::ERROR_OPTION, '' );
 	}
 
 	/**
@@ -66,6 +80,12 @@ class Install {
 
 	/**
 	 * Creates or updates the tables with dbDelta.
+	 *
+	 * The schema version is only recorded once every table and column is really there. When
+	 * something is missing, the database's error is kept for the admin notice and Site Health,
+	 * and the next try comes after a few minutes.
+	 *
+	 * @return bool Whether the tables are complete.
 	 */
 	public static function create_tables() {
 		global $wpdb;
@@ -75,6 +95,14 @@ class Install {
 		$shares  = self::table( 'shares' );
 		$files   = self::table( 'files' );
 		$log     = self::table( 'log' );
+		$errors  = array();
+
+		// Up to 1.0.2 the stored file name was in a column called `stored`, a reserved word in
+		// MySQL (MariaDB accepts it). Rename it where the table was created.
+		if ( self::has_table( $files ) && self::has_column( $files, 'stored' ) && ! self::has_column( $files, 'stored_name' ) ) {
+			$wpdb->query( $wpdb->prepare( "ALTER TABLE %i CHANGE %i %i varchar(80) NOT NULL DEFAULT ''", $files, 'stored', 'stored_name' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- renaming the plugin's own column on upgrade.
+			$errors[] = $wpdb->last_error;
+		}
 
 		dbDelta(
 			"CREATE TABLE {$shares} (
@@ -108,6 +136,7 @@ class Install {
 				KEY expires_at (expires_at)
 			) {$charset};"
 		);
+		$errors[] = $wpdb->last_error;
 
 		dbDelta(
 			"CREATE TABLE {$files} (
@@ -116,7 +145,7 @@ class Install {
 				name varchar(255) NOT NULL DEFAULT '',
 				size bigint(20) unsigned NOT NULL DEFAULT 0,
 				mime varchar(150) NOT NULL DEFAULT '',
-				stored varchar(80) NOT NULL DEFAULT '',
+				stored_name varchar(80) NOT NULL DEFAULT '',
 				key_enc text NOT NULL,
 				downloads int(10) unsigned NOT NULL DEFAULT 0,
 				last_download datetime DEFAULT NULL,
@@ -125,6 +154,7 @@ class Install {
 				KEY share_id (share_id)
 			) {$charset};"
 		);
+		$errors[] = $wpdb->last_error;
 
 		dbDelta(
 			"CREATE TABLE {$log} (
@@ -137,7 +167,40 @@ class Install {
 				KEY share_id (share_id)
 			) {$charset};"
 		);
+		$errors[] = $wpdb->last_error;
 
-		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, true );
+		if ( self::has_table( $shares ) && self::has_table( $log ) && self::has_table( $files ) && self::has_column( $files, 'stored_name' ) ) {
+			delete_option( self::ERROR_OPTION );
+			delete_transient( self::RETRY_TRANSIENT );
+			update_option( self::DB_VERSION_OPTION, self::DB_VERSION, true );
+			return true;
+		}
+		$errors = array_filter( array_map( 'strval', $errors ) );
+		update_option( self::ERROR_OPTION, $errors ? substr( implode( ' ', $errors ), 0, 1000 ) : __( 'The database did not say why.', 'nemvo-share' ), false );
+		set_transient( self::RETRY_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS );
+		return false;
+	}
+
+	/**
+	 * Does a table exist?
+	 *
+	 * @param string $table Full table name.
+	 * @return bool
+	 */
+	private static function has_table( $table ) {
+		global $wpdb;
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Does a table have a column?
+	 *
+	 * @param string $table  Full table name.
+	 * @param string $column Column name.
+	 * @return bool
+	 */
+	private static function has_column( $table, $column ) {
+		global $wpdb;
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, $wpdb->esc_like( $column ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }

@@ -21,6 +21,8 @@ function nemvo_share_uninstall_site() {
 	$settings = get_option( 'nemvo_share_settings', array() );
 	wp_clear_scheduled_hook( 'nemvo_share_cleanup' );
 	delete_transient( 'nemvo_share_rewrite_checked' );
+	delete_transient( 'nemvo_share_db_retry' );
+	delete_option( 'nemvo_share_db_error' );
 
 	if ( empty( $settings['delete_on_uninstall'] ) ) {
 		return;
