@@ -8,14 +8,16 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-09T12:19:30+00:00\n"
-"Project-Id-Version: Nemvo Share 1.0.3\n"
+"POT-Creation-Date: 2026-12-17T01:57:40+00:00\n"
+"Project-Id-Version: Nemvo Share 1.0.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/p\n"
 "X-Domain: nemvo-share\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: nemvo-share.php:3
+#: includes/admin/class-admin.php:62
+#: includes/admin/class-admin.php:63
 #: includes/class-health.php:214
 #: includes/class-privacy.php:35
 msgid "Nemvo Share"
@@ -39,12 +41,6 @@ msgstr ""
 #. Author URI of the plugin
 #: nemvo-share.php:10
 msgid "https://nemvo.eu"
-msgstr ""
-
-#: includes/admin/class-admin.php:62
-#: includes/admin/class-admin.php:63
-#: includes/admin/class-list-table.php:54
-msgid "Shares"
 msgstr ""
 
 #: includes/admin/class-admin.php:69
@@ -643,6 +639,10 @@ msgstr ""
 
 #: includes/admin/class-editor.php:466
 msgid "Who opened a share is not recorded, only when."
+msgstr ""
+
+#: includes/admin/class-list-table.php:54
+msgid "Shares"
 msgstr ""
 
 #: includes/admin/class-list-table.php:61

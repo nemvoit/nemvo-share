@@ -38,9 +38,9 @@ WordPress 6.3 or later, PHP 7.4 or later. The PHP sodium extension is used when 
 
 ## Install
 
-Download `nemvo-share-x.y.z.zip` from [Releases](https://github.com/nemvoit/nemvo-share/releases) and upload it under **Plugins › Add New › Upload Plugin**. Activating it creates a **Share** page; links open under `/share/…`. Then go to **Shares › Add New Share**.
+Download `nemvo-share-x.y.z.zip` from [Releases](https://github.com/nemvoit/nemvo-share/releases) and upload it under **Plugins › Add New › Upload Plugin**. Activating it creates a **Share** page; links open under `/share/…`. Then go to **Nemvo Share › Add New Share**.
 
-Recommended: open **Shares › Settings** and copy the `define( 'NEMVO_SHARE_KEY', '…' );` line into wp-config.php.
+Recommended: open **Nemvo Share › Settings** and copy the `define( 'NEMVO_SHARE_KEY', '…' );` line into wp-config.php.
 
 ## Configuration
 
@@ -70,7 +70,7 @@ location ~* /uploads/nemvo-share-[a-z0-9]+/ { deny all; }
 
 Why: shared files live in the uploads folder, in `nemvo-share-<random>/` (usually `wp-content/uploads/nemvo-share-<random>/`). The plugin puts `.htaccess` (Apache) and `web.config` (IIS) files there that refuse direct requests, but nginx ignores them. Without the rule, anyone who knew or guessed a stored file's URL could fetch it from the web server directly, bypassing the share page's password, expiry and burn-after-reading checks.
 
-The files stay encrypted regardless: each one has a random name without an extension and its own key, kept encrypted in the database and used only by the share page. A file fetched directly is unreadable, so the rule is the second line of defence, not the only one. **Shares › Settings** and **Tools › Site Health** test the folder with a real request and show the rule when it is missing.
+The files stay encrypted regardless: each one has a random name without an extension and its own key, kept encrypted in the database and used only by the share page. A file fetched directly is unreadable, so the rule is the second line of defence, not the only one. **Nemvo Share › Settings** and **Tools › Site Health** test the folder with a real request and show the rule when it is missing.
 
 ## Privacy
 
@@ -160,6 +160,10 @@ phpcs --standard=phpcs.xml.dist            # WordPress Coding Standards 3 + PHPC
 See [PUBLISHING.md](PUBLISHING.md) for releases and WordPress.org.
 
 ## Changelog
+
+### 1.0.4
+
+- Top-level admin menu renamed to *Nemvo Share* (was *Shares*); menu slug `nemvo-share` unchanged, the submenus are unchanged. Docs and texts that name a menu path use *Nemvo Share*.
 
 ### 1.0.3
 

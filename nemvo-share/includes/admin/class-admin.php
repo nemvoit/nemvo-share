@@ -59,8 +59,8 @@ class Admin {
 		$cap = Plugin::capability();
 
 		self::$hooks[] = add_menu_page(
-			__( 'Shares', 'nemvo-share' ),
-			__( 'Shares', 'nemvo-share' ),
+			__( 'Nemvo Share', 'nemvo-share' ),
+			__( 'Nemvo Share', 'nemvo-share' ),
 			$cap,
 			self::SLUG,
 			array( __CLASS__, 'page_list' ),
